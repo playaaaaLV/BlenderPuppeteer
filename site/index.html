@@ -21,6 +21,9 @@
   p { margin: 0 0 16px; max-width: 62ch; }
   .top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: center; }
   .top img { display: block; width: 100%; height: auto; }
+  figure { margin: 56px 0 0; }
+  video { display: block; width: 100%; height: auto; }
+  figcaption { margin-top: 10px; }
   .drag { display: inline-block; margin: 12px 0; padding: 14px 24px; border-radius: 6px; background: var(--wood); color: var(--ink);
           font-weight: 650; text-decoration: none; cursor: grab; }
   .drag:hover { background: #ebb981; }
@@ -31,8 +34,8 @@
   li { margin-bottom: 10px; padding-left: 6px; }
   li::marker { color: var(--wood); }
   .address { display: flex; gap: 8px; margin: 0 0 16px; }
-  .address code { flex: 1; min-width: 0; overflow-x: auto; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px;
-                  background: var(--panel); font: 14px/1.5 Consolas, ui-monospace, monospace; white-space: nowrap; }
+  .address code { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px;
+                  background: var(--panel); font: 14px/1.5 Consolas, ui-monospace, monospace; }
   button { padding: 0 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
   button:hover { border-color: var(--soft); }
   footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
@@ -54,6 +57,11 @@
     </div>
     <img src="cover.png" width="1152" height="864" alt="A hand controls a wooden marionette inside Blender">
   </section>
+
+  <figure>
+    <video src="marionette.mp4" width="1920" height="1080" autoplay muted loop playsinline controls></video>
+    <figcaption class="soft">Claude built and animated this marionette in Blender through the add-on.</figcaption>
+  </figure>
 
   <section class="below">
     <div>
@@ -80,6 +88,11 @@
   </footer>
 </main>
 <script>
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const video = document.querySelector("video");
+    video.autoplay = false;
+    video.pause();
+  }
   document.getElementById("copy").addEventListener("click", async event => {
     const button = event.currentTarget, code = document.getElementById("address");
     try {

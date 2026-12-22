@@ -31,3 +31,4 @@ page = string.Template((here / "index.html").read_text(encoding="utf-8"))
     blender=package["blender_version_min"].removesuffix(".0"),
 ), encoding="utf-8")
 shutil.copy(here.parent / "docs/cover.png", folder)
+shutil.copy(here / "marionette.mp4", folder)
