@@ -15,12 +15,17 @@ import traceback
 
 import bpy
 
-from . import bpy_reference, look, main_thread, scene_info
+from . import bpy_reference, code_filter, look, main_thread, scene_info
 from .server import text_result
 
 INSTRUCTIONS = """\
-Blender Puppeteer drives the Blender window the user has open. execute_blender_code runs Python there with
-the full bpy API; look shows the result. Start with get_scene_info.
+Blender Puppeteer drives the Blender window the user has open. execute_blender_code runs Python there;
+look shows the result. Start with get_scene_info.
+
+Unless the user turned it off in the Puppeteer panel, a filter limits the code to the scene (bpy, bmesh,
+mathutils, bpy_extras), numpy and common standard modules. Files can be read and written only in one
+folder: relative paths start there, os.getcwd() returns it. Set scene.render.filepath before rendering to
+a file. When something is refused, do it another way or tell the user; do not try to get around the filter.
 
 The user is working in this scene: keep their objects, name what you create, and work in small steps.
 Every execute_blender_code call is one undo step for them.
@@ -85,6 +90,12 @@ def _viewport_context():
         yield
 
 
+def _filter_settings():
+    """The user's folder if the filter is on, otherwise None."""
+    preferences = bpy.context.preferences.addons[__package__].preferences
+    return code_filter.configure(preferences.folder) if preferences.use_filter else None
+
+
 def _get_scene_info(query=None, root=None, fields=None, limit=20):
     return _report(scene_info.summary(query, root, fields, limit))
 
@@ -100,18 +111,32 @@ def _execute_blender_code(code):
     linecache.cache[_CODE_NAME] = (len(code), None, code.splitlines(keepends=True), _CODE_NAME)
     output = io.StringIO()
     error = None
+    filtered = _filter_settings() is not None
     try:
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
-            exec(compile(code, _CODE_NAME, "exec"), {"__name__": "__main__", "bpy": bpy})
+            if filtered:
+                code_filter.run(code, _CODE_NAME)
+            else:
+                exec(compile(code, _CODE_NAME, "exec"), {"__name__": "__main__", "bpy": bpy})
     except SystemExit:
         output.write("\n[The script called sys.exit(); it stopped there.]")  # must not quit Blender
     except BaseException as exc:
-        frames = exc.__traceback__.tb_next  # without this function
-        error = "".join(traceback.format_exception(type(exc), exc, frames))
+        error = _traceback(exc)
     text = output.getvalue()
     if error:
         raise ToolError(f"{error}\nPrinted before the error:\n{text}" if text else error)
     return [_text(text or "Done, nothing was printed.")]
+
+
+def _traceback(error):
+    """The traceback without the add-on's own frames."""
+    summary = traceback.TracebackException.from_exception(error)
+    part = summary
+    while part:
+        part.stack = traceback.StackSummary.from_list(
+            [f for f in part.stack if f.filename not in {__file__, code_filter.GUARD_FILE}])
+        part = part.__cause__ or part.__context__
+    return "".join(summary.format())
 
 
 def _push_undo():
@@ -137,6 +162,8 @@ def _look(mode="viewport", shading=None, target=None, views=None, distance=None,
     for item in [*(views or []), *([view] if view not in (None, "camera") else [])]:
         _check_view(item)
 
+    if image is not None and image not in bpy.data.images and _filter_settings():
+        image = code_filter.check_path(image)
     handle, path = tempfile.mkstemp(suffix=".png", prefix="blender_puppeteer_")
     os.close(handle)
     try:
@@ -188,6 +215,8 @@ def _describe_node_type(bl_idname, properties=None):
 
 
 def _export_scene(filepath, object_names=None, apply_modifiers=True):
+    if _filter_settings():
+        filepath = code_filter.check_path(filepath)
     if not os.path.isabs(filepath):
         raise ToolError("filepath must be an absolute path")
     extension = os.path.splitext(filepath)[1].lower()
@@ -262,8 +291,8 @@ def _tool(handler, title, description, properties, required=(), read_only=True):
 _TOOLS = [
     _tool(
         _execute_blender_code, "Run Python in Blender",
-        "Run Python in the user's open Blender (bpy, bmesh, mathutils). Returns what it prints; on an "
-        "error, the traceback. Each call is one undo step. Variables do not carry over between calls.",
+        "Run Python in the user's open Blender (bpy, bmesh, mathutils, numpy). By default limited to the "
+        "scene and files in one folder. Returns what it prints; on an error, the traceback. Each call is one undo step. Variables do not carry over between calls.",
         {"code": _string("The Python code")}, ["code"], read_only=False),
     _tool(
         _get_scene_info, "Scene info",
@@ -332,7 +361,7 @@ _TOOLS = [
         _export_scene, "Export",
         "Export the scene, or the named objects with their children, to a .glb, .fbx, .stl or .obj file.",
         {
-            "filepath": _string("Absolute path; the extension picks the format"),
+            "filepath": _string("Path in the user's folder; the extension picks the format"),
             "object_names": _strings("Only these objects. Default: the whole scene"),
             "apply_modifiers": {"type": "boolean", "default": True},
         }, ["filepath"], read_only=False),
@@ -352,7 +381,7 @@ def _run(name, arguments):
         with _viewport_context():
             content = handler(**arguments)
         return {"content": content, "isError": False}
-    except ToolError as exc:
+    except (ToolError, code_filter.Refused) as exc:
         return text_result(str(exc), is_error=True)
     except Exception:
         return text_result(traceback.format_exc(), is_error=True)

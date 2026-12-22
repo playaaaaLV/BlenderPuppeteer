@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "blender_puppeteer"
-version = "1.0.0"
+version = "1.1.0"
 name = "Blender Puppeteer"
 tagline = "MCP server inside Blender for Claude and Codex"
 maintainer = "Aleksejs Cuckovs"
@@ -18,5 +18,5 @@ copyright = [
 
 [permissions]
 network = "Serves MCP on 127.0.0.1 for programs on this computer"
-files = "Keeps its access key and writes files you ask to export"
+files = "Keeps its access key, reads and writes files in your folder"
 clipboard = "Copies the server address"

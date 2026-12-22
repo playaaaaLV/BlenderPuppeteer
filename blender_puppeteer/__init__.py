@@ -2,9 +2,9 @@
 """Blender Puppeteer: an MCP server inside Blender, controlled from the sidebar (N) > Puppeteer."""
 
 import bpy
-from bpy.props import BoolProperty, EnumProperty, IntProperty
+from bpy.props import BoolProperty, EnumProperty, IntProperty, StringProperty
 
-from . import clients, connection
+from . import clients, code_filter, connection
 from .server import HOST
 
 DEFAULT_PORT = 9877
@@ -28,6 +28,14 @@ class PUPPETEER_Preferences(bpy.types.AddonPreferences):
     connect_on_start: BoolProperty(
         name="Connect on Startup", description="Connect whenever Blender starts",
         default=False, options=set(), update=_mark_dirty)
+    use_filter: BoolProperty(
+        name="Limit Code to the Scene",
+        description="Code from clients can change the scene and use files in the folder below, nothing else. "
+                    "Without it, code can do anything you can do on this computer",
+        default=True, options=set(), update=_mark_dirty)
+    folder: StringProperty(
+        name="Folder", description="The only folder code can read and write: textures, renders, exports",
+        default=code_filter.default_folder(), subtype="DIR_PATH", options=set(), update=_mark_dirty)
 
     def draw(self, _context):
         _draw_settings(self.layout, self)
@@ -125,6 +133,13 @@ def _draw_settings(layout, preferences):
     row.enabled = not connection.is_connected()
     row.prop(preferences, "port")
     column.prop(preferences, "connect_on_start")
+    column.prop(preferences, "use_filter")
+    if preferences.use_filter:
+        column.prop(preferences, "folder", text="")
+    else:
+        warning = column.row()
+        warning.alert = True
+        warning.label(text="Code can reach all your files", icon="ERROR")
 
 
 _shown = None

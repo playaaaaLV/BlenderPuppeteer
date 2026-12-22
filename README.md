@@ -33,7 +33,7 @@ uninstall it before you install from the website.
 
 | Tool | What it does |
 |---|---|
-| `execute_blender_code` | Runs Python and returns what it prints, or the traceback. One undo step per call |
+| `execute_blender_code` | Runs Python in the scene and returns what it prints, or the traceback. One undo step per call |
 | `get_scene_info` | Lists objects with sizes, positions, topology and more |
 | `get_object_info` | Describes one object |
 | `look` | Returns an image of the viewport, the camera view, several angles or animation frames |
@@ -43,8 +43,15 @@ uninstall it before you install from the website.
 
 ## Security
 
-A connected client can run any Python in Blender, with your user's access to files. Connect only when you want that.
+By default, code from a client can only change the scene and use files in one folder. Everything else is refused: other
+files, the network, other programs, Blender's preferences.
 
+- **Folder** in the Puppeteer panel is where code reads textures and writes renders, exports and copies of your file. It
+  starts as `Blender Puppeteer` in your user folder.
+- **Limit Code to the Scene** turns the filter off, for example to use another add-on. Then a client can run any Python,
+  with your user's access to files. Only you can change this, not the client.
+- The filter prevents accidents and makes attacks much harder, but Python has no perfect lock. It covers what a client does
+  through Blender, not what Claude Code or Codex can do on their own. Your scene is not protected from changes, so save it.
 - The server listens on `127.0.0.1` only, so other computers cannot reach it.
 - The address contains a random key. Treat it like a password.
 - Requests from web pages are refused.
@@ -63,7 +70,8 @@ A connected client can run any Python in Blender, with your user's access to fil
 **Copy Address** and run:
 
 ```powershell
-python tests\live_check.py <address> <folder for images>
+python tests\live_check.py <address> <the folder set in the panel>
+python tests\filter_check.py <address>
 ```
 
 The server speaks MCP 2026-07-28 and the earlier versions 2025-11-25 and 2025-06-18.
