@@ -12,15 +12,18 @@ and a button does that.
 Blender Puppeteer needs Blender 5.1 or newer. It is tested on Windows 11.
 
 1. Open the [Blender Puppeteer website](https://playaaaalv.github.io/BlenderPuppeteer/).
-2. Drag the **Drag into Blender** button into an open Blender window and confirm. Blender may ask you to allow online access first.
-3. In the 3D viewport, press **N**, open the **Puppeteer** tab and click **Connect**.
-4. Click **Add to Claude Code** or **Add to Codex**, then start a new session there. Restart the Codex app if it is open.
+2. Drag the **Drag into Blender** button into an open Blender window. Click **Add Repository**, tick **Check for Updates on
+   Startup** and click **Create**. Blender may ask you to allow online access first.
+3. Drag the button in again and click **OK**.
+4. In the 3D viewport, press **N**, open the **Puppeteer** tab and click **Connect**.
+5. Click **Add to Claude Code** or **Add to Codex**, then start a new session there. Restart the Codex app if it is open.
 
 For another MCP client that supports Streamable HTTP, click **Copy Address** and paste the address there.
 
 After that, **Connect** is all you need. Tick **Connect on Startup** to skip it too.
 
-Blender finds new versions itself and lists them in **Preferences > Get Extensions**. Click **Connect** again after an update.
+Blender checks for new versions when it starts if you ticked that box. Install them in **Preferences > Get Extensions**, then
+click **Connect** again.
 
 To install without the website, download the zip from the [latest release](https://github.com/playaaaaLV/BlenderPuppeteer/releases/latest)
 and choose **Install from Disk** in **Preferences > Add-ons**. Blender does not find updates for a copy installed this way, so
