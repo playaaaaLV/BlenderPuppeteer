@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blender Puppeteer</title>
+<meta name="description" content="Lets Claude Code or Codex work in the Blender window you have open.">
+<meta property="og:title" content="Blender Puppeteer">
+<meta property="og:description" content="Lets Claude Code or Codex work in the Blender window you have open.">
+<meta property="og:image" content="${address}cover.png">
+<meta name="color-scheme" content="dark">
+<style>
+  :root { --ground: #000; --panel: #131315; --line: #2b2a29; --text: #ece7e1; --soft: #a59d94; --wood: #dba56c; --ink: #1d1208; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--text); font: 17px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 48px 24px 72px; }
+  a { color: var(--wood); }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+  h1 { margin: 0 0 16px; font-size: clamp(38px, 5vw, 56px); line-height: 1.05; font-weight: 650; letter-spacing: -.02em; text-wrap: balance; }
+  h2 { margin: 0 0 16px; font-size: 22px; font-weight: 600; }
+  p { margin: 0 0 16px; max-width: 62ch; }
+  .top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: center; }
+  .top img { display: block; width: 100%; height: auto; }
+  .drag { display: inline-block; margin: 12px 0; padding: 14px 24px; border-radius: 6px; background: var(--wood); color: var(--ink);
+          font-weight: 650; text-decoration: none; cursor: grab; }
+  .drag:hover { background: #ebb981; }
+  .drag:active { cursor: grabbing; }
+  .soft { color: var(--soft); font-size: 15px; }
+  .below { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--line); }
+  ol { margin: 0; padding-left: 22px; }
+  li { margin-bottom: 10px; padding-left: 6px; }
+  li::marker { color: var(--wood); }
+  .address { display: flex; gap: 8px; margin: 0 0 16px; }
+  .address code { flex: 1; min-width: 0; overflow-x: auto; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px;
+                  background: var(--panel); font: 14px/1.5 Consolas, ui-monospace, monospace; white-space: nowrap; }
+  button { padding: 0 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
+  button:hover { border-color: var(--soft); }
+  footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
+  @media (max-width: 860px) {
+    main { padding-top: 24px; }
+    .top, .below { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    .top img { order: -1; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section class="top">
+    <div>
+      <h1>Blender Puppeteer</h1>
+      <p>Lets Claude Code or Codex work in the Blender window you have open: run Python, read the scene and see the viewport.</p>
+      <a class="drag" href="${download}">Drag into Blender</a>
+      <p class="soft">Version ${version}, for Blender ${blender} or newer. Tested on Windows 11. Free, GPL-3.0-or-later.</p>
+    </div>
+    <img src="cover.png" width="1152" height="864" alt="A hand controls a wooden marionette inside Blender">
+  </section>
+
+  <section class="below">
+    <div>
+      <h2>Set it up</h2>
+      <ol>
+        <li>Drag the button into an open Blender window and confirm. Blender may ask you to allow online access first.</li>
+        <li>In the 3D viewport, press <b>N</b>, open the <b>Puppeteer</b> tab and click <b>Connect</b>.</li>
+        <li>Click <b>Add to Claude Code</b> or <b>Add to Codex</b>, then start a new session there.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Updates</h2>
+      <p>Blender finds new versions itself. They appear in <b>Preferences &gt; Get Extensions</b>. Click <b>Connect</b> again after an update.</p>
+      <p>If dragging does not work, choose <b>Repositories &gt; + &gt; Add Remote Repository</b> there and paste this address:</p>
+      <div class="address"><code id="address">${address}index.json</code><button type="button" id="copy">Copy</button></div>
+      <p class="soft">If you installed the add-on from a zip file before, uninstall that copy first.</p>
+    </div>
+  </section>
+
+  <footer class="soft">
+    <p>A connected client can run any Python in Blender, with your user's access to files. Connect only when you want that.</p>
+    <p><a href="https://github.com/playaaaaLV/BlenderPuppeteer">Source and documentation</a>. Not affiliated with or endorsed by the Blender Foundation.</p>
+  </footer>
+</main>
+<script>
+  document.getElementById("copy").addEventListener("click", async event => {
+    const button = event.currentTarget, code = document.getElementById("address");
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      button.textContent = "Copied";
+    } catch {
+      getSelection().selectAllChildren(code);
+      button.textContent = "Press Ctrl+C";
+    }
+    setTimeout(() => button.textContent = "Copy", 2000);
+  });
+</script>
+</body>
+</html>

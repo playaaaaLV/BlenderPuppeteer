@@ -1,0 +1,45 @@
+# Publishes the latest release as a website that Blender can install and update from.
+name: Website
+
+on:
+  release:
+    types: [published, edited]
+  push:
+    branches: [main]
+    paths: [site/**, docs/cover.png, .github/workflows/website.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency: website
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - id: pages
+        uses: actions/configure-pages@v6
+      - name: Build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GENERATOR: https://raw.githubusercontent.com/blender/blender/v5.1.2/scripts/addons_core/bl_pkg/cli/blender_ext.py
+          GENERATOR_SHA256: 52773b143361ec29bceeaf9aa00051e34abf8945578ca001bafb372b9c7720d0
+        run: |
+          gh release download --pattern '*.zip' --dir public
+          curl -sSfL -o "$RUNNER_TEMP/blender_ext.py" "$GENERATOR"
+          echo "$GENERATOR_SHA256  $RUNNER_TEMP/blender_ext.py" | sha256sum --check
+          python3 site/build.py public "$RUNNER_TEMP/blender_ext.py" "${{ steps.pages.outputs.base_url }}"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+      - id: deploy
+        uses: actions/deploy-pages@v5
