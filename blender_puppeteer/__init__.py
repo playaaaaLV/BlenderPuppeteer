@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Blender Puppeteer: an MCP server inside Blender, controlled from the sidebar (N) > Puppeteer."""
 
+import contextlib
+
 import bpy
 from bpy.props import BoolProperty, EnumProperty, IntProperty, StringProperty
 
@@ -29,16 +31,23 @@ class PUPPETEER_Preferences(bpy.types.AddonPreferences):
         name="Connect on Startup", description="Connect whenever Blender starts",
         default=False, options=set(), update=_mark_dirty)
     use_filter: BoolProperty(
-        name="Limit Code to the Scene",
-        description="Code from clients can change the scene and use files in the folder below, nothing else. "
-                    "Without it, code can do anything you can do on this computer",
+        name="Only This Folder",
+        description="The AI can change your scene and use files in this folder, nothing else on this computer. "
+                    "Untick to let its code reach all your files, the network and other programs",
         default=True, options=set(), update=_mark_dirty)
     folder: StringProperty(
-        name="Folder", description="The only folder code can read and write: textures, renders, exports",
+        name="Folder", description="Put textures and models for the AI here. Its renders and exports appear here too",
         default=code_filter.default_folder(), subtype="DIR_PATH", options=set(), update=_mark_dirty)
 
     def draw(self, _context):
         _draw_settings(self.layout, self)
+
+
+def _connect(preferences):
+    if preferences.use_filter:
+        with contextlib.suppress(OSError):  # reported when code runs
+            code_filter.configure(preferences.folder)  # so the user finds the folder before the first call
+    return connection.connect(preferences.port)
 
 
 class PUPPETEER_OT_connect(bpy.types.Operator):
@@ -47,7 +56,7 @@ class PUPPETEER_OT_connect(bpy.types.Operator):
     bl_description = "Let Claude or Codex work in this Blender window"
 
     def execute(self, context):
-        if not connection.connect(_preferences(context).port):
+        if not _connect(_preferences(context)):
             self.report({"ERROR"}, connection.error)
             return {"CANCELLED"}
         return {"FINISHED"}
@@ -74,20 +83,42 @@ class PUPPETEER_OT_copy_address(bpy.types.Operator):
         return {"FINISHED"}
 
 
+def _client_property():
+    return EnumProperty(items=[(key, client.name, "") for key, client in clients.CLIENTS.items()])
+
+
 class PUPPETEER_OT_add_to_client(bpy.types.Operator):
     bl_idname = "puppeteer.add_to_client"
-    bl_label = "Add to Client"
-    bl_description = "Save the address in this client. Needed once; its new sessions will see Blender"
+    bl_label = "Add"
+    bl_description = "Let this client find Blender. Needed once; sessions you start after it will see Blender"
 
-    client: EnumProperty(items=[(key, client[0], "") for key, client in clients.CLIENTS.items()])
+    client: _client_property()
 
     def execute(self, context):
-        problem = clients.add(self.client, connection.address(_preferences(context).port))
+        address = connection.address(_preferences(context).port)
+        problem = clients.add(self.client, address)
+        clients.refresh(address)
         if problem:
             self.report({"ERROR"}, problem)
             return {"CANCELLED"}
-        name = clients.CLIENTS[self.client][0]
-        self.report({"INFO"}, f"Added. Start a new {name} session to use Blender")
+        self.report({"INFO"}, f"Added. Start a new {clients.CLIENTS[self.client].name} session to use Blender")
+        return {"FINISHED"}
+
+
+class PUPPETEER_OT_remove_from_client(bpy.types.Operator):
+    bl_idname = "puppeteer.remove_from_client"
+    bl_label = "Remove"
+    bl_description = "Remove Blender from this client's settings"
+
+    client: _client_property()
+
+    def execute(self, context):
+        problem = clients.remove(self.client)
+        clients.refresh(connection.address(_preferences(context).port))
+        if problem:
+            self.report({"ERROR"}, problem)
+            return {"CANCELLED"}
+        self.report({"INFO"}, f"Removed from {clients.CLIENTS[self.client].name}")
         return {"FINISHED"}
 
 
@@ -119,10 +150,16 @@ class PUPPETEER_PT_panel(bpy.types.Panel):
         else:
             status.label(text="Not connected", icon="RADIOBUT_OFF")
 
-        setup = layout.column(align=True)
+        setup = layout.column()
+        setup.label(text="AI Assistants")
         for key, client in clients.CLIENTS.items():
-            setup.operator(PUPPETEER_OT_add_to_client.bl_idname, text=f"Add to {client[0]}", icon="ADD").client = key
-        setup.operator(PUPPETEER_OT_copy_address.bl_idname, icon="COPYDOWN")
+            operator = PUPPETEER_OT_remove_from_client if client.has_address else PUPPETEER_OT_add_to_client
+            row = setup.split(factor=0.6)
+            row.label(text=client.name, icon="CHECKMARK" if client.has_address else "RADIOBUT_OFF")
+            row.operator(operator.bl_idname).client = key
+        row = setup.split(factor=0.6)
+        row.label(text="Other", icon="BLANK1")
+        row.operator(PUPPETEER_OT_copy_address.bl_idname)
 
         _draw_settings(layout, _preferences(context))
 
@@ -133,22 +170,28 @@ def _draw_settings(layout, preferences):
     row.enabled = not connection.is_connected()
     row.prop(preferences, "port")
     column.prop(preferences, "connect_on_start")
-    column.prop(preferences, "use_filter")
-    if preferences.use_filter:
-        column.prop(preferences, "folder", text="")
-    else:
-        warning = column.row()
+
+    files = layout.column()
+    files.label(text="Files the AI Can Use")
+    files.prop(preferences, "use_filter")
+    row = files.row()
+    row.enabled = preferences.use_filter
+    row.prop(preferences, "folder", text="")
+    if not preferences.use_filter:
+        warning = files.row()
         warning.alert = True
-        warning.label(text="Code can reach all your files", icon="ERROR")
+        warning.label(text="All files on this computer", icon="ERROR")
 
 
 _shown = None
 
 
 def _refresh_status():
-    """Redraw the sidebar when a client appears; its calls arrive on other threads."""
+    """Redraw the sidebar when a client calls or its settings change; neither redraws it."""
     global _shown
-    status = (connection.is_connected(), connection.client(), connection.error)
+    clients.refresh(connection.address(_preferences().port))
+    status = (connection.is_connected(), connection.client(), connection.error,
+              *(client.has_address for client in clients.CLIENTS.values()))
     if status != _shown:
         _shown = status
         for window in bpy.context.window_manager.windows:
@@ -160,7 +203,7 @@ def _refresh_status():
 
 def _connect_on_start():
     if _preferences().connect_on_start:
-        connection.connect(_preferences().port)
+        _connect(_preferences())
 
 
 _CLASSES = (
@@ -169,6 +212,7 @@ _CLASSES = (
     PUPPETEER_OT_disconnect,
     PUPPETEER_OT_copy_address,
     PUPPETEER_OT_add_to_client,
+    PUPPETEER_OT_remove_from_client,
     PUPPETEER_PT_panel,
 )
 

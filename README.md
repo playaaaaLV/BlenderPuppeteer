@@ -16,9 +16,10 @@ Blender Puppeteer needs Blender 5.1 or newer. It is tested on Windows 11.
    Startup** and click **Create**. Blender may ask you to allow online access first.
 3. Drag the button in again and click **OK**. The first drag only adds the repository, this one installs the add-on.
 4. In the 3D viewport, press **N**, open the **Puppeteer** tab and click **Connect**.
-5. Click **Add to Claude Code** or **Add to Codex**, then start a new session there. Restart the Codex app if it is open.
+5. Click **Add** next to Claude Code or Codex, then start a new session there. Restart the Codex app if it is open.
 
-For another MCP client that supports Streamable HTTP, click **Copy Address** and paste the address there.
+For another MCP client that supports Streamable HTTP, click **Copy Address** and paste the address there. **Remove** takes
+Blender out of a client's settings again.
 
 After that, **Connect** is all you need. Tick **Connect on Startup** to skip it too.
 
@@ -46,9 +47,9 @@ uninstall it before you install from the website.
 By default, code from a client can only change the scene and use files in one folder. Everything else is refused: other
 files, the network, other programs, Blender's preferences.
 
-- **Folder** in the Puppeteer panel is where code reads textures and writes renders, exports and copies of your file. It
-  starts as `Blender Puppeteer` in your user folder.
-- **Limit Code to the Scene** turns the filter off, for example to use another add-on. Then a client can run any Python,
+- The folder is shown in the panel under **Files the AI Can Use**. Put textures and models for the AI there; its renders,
+  exports and copies of your file appear there too. It starts as `Blender Puppeteer` in your user folder.
+- Untick **Only This Folder** to turn the filter off, for example to use another add-on. Then a client can run any Python,
   with your user's access to files. Only you can change this, not the client.
 - The filter prevents accidents and makes attacks much harder, but Python has no perfect lock. It covers what a client does
   through Blender, not what Claude Code or Codex can do on their own. Your scene is not protected from changes, so save it.
