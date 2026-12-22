@@ -1,0 +1,22 @@
+schema_version = "1.0.0"
+
+id = "blender_puppeteer"
+version = "1.0.0"
+name = "Blender Puppeteer"
+tagline = "MCP server inside Blender for Claude and Codex"
+maintainer = "Aleksejs Cuckovs"
+type = "add-on"
+tags = ["3D View", "System"]
+
+blender_version_min = "5.1.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+copyright = [
+  "2025 Siddharth Ahuja (MCP for Blender)",
+  "2026 Aleksejs Cuckovs",
+]
+
+[permissions]
+network = "Serves MCP on 127.0.0.1 for programs on this computer"
+files = "Keeps its access key and writes files you ask to export"
+clipboard = "Copies the server address"
