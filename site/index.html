@@ -21,6 +21,9 @@
   p { margin: 0 0 16px; max-width: 62ch; }
   .top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: center; }
   .top img { display: block; width: 100%; height: auto; }
+  .why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; margin-top: 56px; }
+  .why h2 { margin-bottom: 10px; color: var(--wood); font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+  .why p { margin: 0; }
   figure { margin: 56px 0 0; }
   video { display: block; width: 100%; height: auto; }
   figcaption { margin-top: 10px; }
@@ -42,7 +45,7 @@
   footer p { max-width: none; }
   @media (max-width: 860px) {
     main { padding-top: 24px; }
-    .top, .below { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    .top, .why, .below { grid-template-columns: minmax(0, 1fr); gap: 32px; }
     .top img { order: -1; }
   }
 </style>
@@ -53,11 +56,25 @@
     <div>
       <h1>Blender Puppeteer</h1>
       <p>Lets Claude Code or Codex work in the Blender window you have open: run Python, read the scene and see the viewport.</p>
-      <p><b>By default, the AI can only touch your scene and one folder you choose, not the rest of your files.</b></p>
       <a class="drag" href="${download}">Drag into Blender</a>
       <p class="soft">Version ${version}, for Blender ${blender} or newer. Tested on Windows 11. Free, GPL-3.0-or-later.</p>
     </div>
     <img src="cover.png" width="1152" height="864" alt="A hand controls a wooden marionette inside Blender">
+  </section>
+
+  <section class="why">
+    <div>
+      <h2>One add-on. That's it.</h2>
+      <p>The add-on is the MCP server. No Python, no uv, no separate server to install.</p>
+    </div>
+    <div>
+      <h2>Only one folder.</h2>
+      <p>By default, the AI can only touch your scene and one folder you choose, not the rest of your files.</p>
+    </div>
+    <div>
+      <h2>Don't like it? Ctrl+Z.</h2>
+      <p>Every time the AI runs code in your scene, it is a single undo step.</p>
+    </div>
   </section>
 
   <figure>
