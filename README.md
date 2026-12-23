@@ -2,6 +2,8 @@
 
 Lets Claude Code or Codex work in the Blender window you have open: run Python, read the scene and see the viewport.
 
+**By default, the AI can only touch your scene and one folder you choose, not the rest of your files.** See [Security](#security).
+
 ![A hand controls a wooden marionette inside Blender](docs/cover.png)
 
 The add-on is the MCP server itself. There is nothing to install on the client's side, only an address to save once,
